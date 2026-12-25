@@ -1,33 +1,25 @@
-import { scrapeSearch } from '../lib/scraper.js';
+import { scrapeSearch } from "../lib/scraper.js";
 
 export default async function handler(req, res) {
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method === "OPTIONS") return res.status(200).end();
 
-  const q = (req.query.q || '').toString().trim();
-  const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
-
+  const q = (req.query.q || "").trim();
   if (!q) {
     return res.status(400).json({
-      success: false,
-      message: 'Parameter q wajib diisi',
+      ok: false,
+      error: "Parameter query 'q' wajib diisi",
     });
   }
 
   try {
-    const data = await scrapeSearch({ q, page });
-    return res.status(200).json({
-      success: true,
-      query: q,
-      page,
-      total: data.length,
-      data,
-    });
+    const page = Math.max(1, parseInt(req.query.page || "1", 10) || 1);
+    const result = await scrapeSearch({ q, page });
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+    return res.status(200).json({ ok: true, ...result });
   } catch (err) {
     return res.status(500).json({
-      success: false,
-      message: 'Gagal melakukan pencarian',
-      error: err.message,
-      status: err.response?.status || null,
+      ok: false,
+      error: err.message || "Terjadi kesalahan saat pencarian",
     });
   }
 }
